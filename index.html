@@ -3,193 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#07111f">
-<title>ANTIBODY — The Immune Wars v0.5</title>
+<meta name="theme-color" content="#050b18">
+<title>ANTIBODY — The Immune Wars v0.6</title>
 <style>
-:root{--cyan:#55e7ff;--ink:#07111f}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111f;color:#effaff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
-#game{position:fixed;inset:0;z-index:1}#game canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;inset:0;z-index:2;pointer-events:none;padding:env(safe-area-inset-top) 13px env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:space-between}
-.top{display:flex;justify-content:space-between;gap:8px;padding-top:10px}.brand{font-weight:900;letter-spacing:.13em;font-size:12px;color:var(--cyan);text-shadow:0 0 16px #55e7ff66}.stat{min-width:94px;background:#07111fd9;border:1px solid #5beaff55;border-radius:11px;padding:7px 9px;backdrop-filter:blur(8px)}.stat small{display:block;color:#9ab5c8;font-size:8px;letter-spacing:.12em}.stat strong{font-size:17px}.bar{height:4px;border-radius:8px;background:#1c3042;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#55e7ff,#67f5b2)}
-#level{font-size:9px;color:#9bb8c8;margin-top:5px}.centerMsg{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);width:min(86vw,380px);text-align:center;text-shadow:0 2px 12px #000;font-size:12px;color:#e6fbff;line-height:1.4}
-.bottom{display:flex;align-items:end;justify-content:space-between;padding-bottom:14px;gap:9px}.pill{pointer-events:auto;border:1px solid #55e7ff88;background:#07111fe8;color:#eaffff;border-radius:13px;padding:10px 11px;font-weight:800;font-size:11px;backdrop-filter:blur(8px)}.pill.primary{background:linear-gradient(135deg,#087d9d,#255ad4);border-color:#8cf2ff;box-shadow:0 0 24px #23c9ff44}.hint{font-size:9px;color:#a5c1d0;margin-top:5px}
-#fire{width:78px;height:78px;border-radius:50%;border:2px solid #c2fbff;background:radial-gradient(circle at 35% 30%,#b4ffff,#1686d6 55%,#073d83);font-size:12px;font-weight:1000;letter-spacing:.08em;color:white;box-shadow:0 0 25px #39dfff77;pointer-events:auto}
-#cross{position:fixed;left:50%;top:50%;width:28px;height:28px;transform:translate(-50%,-50%);z-index:2;pointer-events:none;opacity:.85}
-#cross:before,#cross:after{content:"";position:absolute;background:#b7faff;box-shadow:0 0 8px #55e7ff}
-#cross:before{width:28px;height:1px;top:13px}#cross:after{height:28px;width:1px;left:13px}
-#overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#16375b 0,#07111f 65%);padding:20px}
-.panel{width:min(100%,440px);border:1px solid #5beaff66;border-radius:23px;padding:23px 20px;background:linear-gradient(145deg,#10253aef,#07111ff5);box-shadow:0 20px 80px #0009}
-.logo{font-size:10px;letter-spacing:.22em;color:var(--cyan);font-weight:900}.title{font-size:34px;line-height:.98;font-weight:1000;letter-spacing:-.04em;margin:12px 0}.title span{color:var(--cyan)}.sub{color:#afc7d6;font-size:12px;line-height:1.55}.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.step{background:#122d43;border:1px solid #3b7591;border-radius:11px;padding:9px;font-size:10px;color:#d8f4ff}.step b{display:block;color:white;font-size:11px;margin-bottom:3px}
-#start{width:100%;padding:14px;border-radius:13px;border:0;background:linear-gradient(90deg,#0da9c7,#386cf0);color:white;font-size:13px;font-weight:900;letter-spacing:.07em}
-#status{font-size:10px;color:#a7c5d6;margin-top:11px;min-height:28px;line-height:1.4}
-#toast{position:fixed;top:19%;left:50%;transform:translateX(-50%);z-index:4;background:#061321ef;border:1px solid #55e7ff88;border-radius:30px;padding:9px 14px;font-size:11px;color:#eaffff;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+:root{--cyan:#67edff;--blue:#398cff;--pink:#ff4e7d;--green:#7affc2}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b18;color:#effaff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+#camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:radial-gradient(ellipse at center,#142c42,#050b18);z-index:0}
+#shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#020817a8 0%,transparent 28%,transparent 66%,#020817bb 100%)}
+#game{position:fixed;inset:0;z-index:2;pointer-events:none}#game canvas{width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 13px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:7px}.brand{font-size:11px;font-weight:1000;letter-spacing:.15em;color:var(--cyan);text-shadow:0 0 15px #55e7ff88}.level{font-size:9px;color:#c3dce8;margin-top:5px;letter-spacing:.08em}
+.stat{min-width:84px;background:#061321c9;border:1px solid #63eaff66;border-radius:12px;padding:7px 9px;backdrop-filter:blur(10px);box-shadow:0 5px 22px #0004}.stat small{display:block;font-size:8px;letter-spacing:.12em;color:#a5c1d0}.stat strong{font-size:17px;font-variant-numeric:tabular-nums}.bar{height:4px;border-radius:8px;background:#1a3445;overflow:hidden;margin-top:4px}.bar i{display:block;width:0;height:100%;background:linear-gradient(90deg,#4ce3ff,#7affc2)}
+#targetInfo{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:.16em;color:#dffaff;text-shadow:0 1px 8px #000;white-space:nowrap}
+#crosshair{position:fixed;left:50%;top:50%;width:46px;height:46px;z-index:4;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 6px #4ceaff)}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#bafaff}
+#crosshair:before{left:0;right:0;height:1px;top:22px}#crosshair:after{top:0;bottom:0;width:1px;left:22px}
+#crosshair .ring{position:absolute;inset:8px;border:1px solid #aafaff;border-radius:50%}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:9px}.action{pointer-events:auto;color:#eaffff;background:#061321e8;border:1px solid #58dff477;border-radius:14px;padding:10px 12px;font-weight:850;font-size:11px;backdrop-filter:blur(10px);box-shadow:0 5px 20px #0005}.action:active{transform:scale(.96)}#fire{width:82px;height:82px;border-radius:50%;border:2px solid #d4ffff;background:radial-gradient(circle at 35% 28%,#d8ffff 0,#36c9ef 28%,#1265c4 65%,#09265e 100%);box-shadow:0 0 14px #4ceaffaa,0 0 38px #167ce877,inset 0 0 12px #fff7;color:white;font-size:13px;font-weight:1000;letter-spacing:.1em;pointer-events:auto}#fire:active{transform:scale(.93)}
+.hint{font-size:8px;color:#b7d2df;margin-top:5px;text-align:center;letter-spacing:.08em}.leftAction,.rightAction{text-align:center}
+#toast{position:fixed;z-index:6;left:50%;top:17%;transform:translateX(-50%);border:1px solid #69eaff88;background:#061321eF;color:#efffff;padding:9px 15px;border-radius:25px;font-size:11px;white-space:nowrap;opacity:0;transition:opacity .18s;pointer-events:none}
+#overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#143b5b,#050b18 72%)}
+.panel{width:min(100%,440px);border:1px solid #58dcff66;border-radius:24px;padding:23px 20px;background:linear-gradient(145deg,#10283eeF,#07111ff5);box-shadow:0 20px 80px #000b}
+.kicker{font-size:10px;font-weight:900;letter-spacing:.22em;color:var(--cyan)}.title{font-size:35px;line-height:.94;font-weight:1000;letter-spacing:-.045em;margin:13px 0}.title span{color:var(--cyan)}.desc{font-size:12px;color:#b4cbd9;line-height:1.55}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.step{background:#122e43;border:1px solid #3e7892;border-radius:11px;padding:9px;font-size:10px;color:#d8f4ff}.step b{display:block;color:white;font-size:11px;margin-bottom:3px}
+#start{width:100%;padding:14px;border:0;border-radius:13px;background:linear-gradient(90deg,#0da9c7,#386cf0);color:white;font-weight:950;font-size:13px;letter-spacing:.08em}
+#status{font-size:10px;color:#a9c5d5;line-height:1.45;min-height:27px;margin-top:11px}
+#gyro{display:none}
 </style>
 </head>
 <body>
-<div id="game"></div>
+<video id="camera" autoplay playsinline muted></video><div id="shade"></div><div id="game"></div>
 <div id="hud">
  <div class="top">
-  <div><div class="brand">ANTIBODY // IMMUNE WARS</div><div id="level">READY TO DEPLOY</div></div>
+  <div><div class="brand">ANTIBODY // IMMUNE WARS</div><div class="level" id="level">LEVEL 01 · VIRAL SCOUTS</div></div>
   <div class="stat"><small>INFECTION</small><strong id="infection">0%</strong><div class="bar"><i id="infectionBar"></i></div></div>
-  <div class="stat"><small>SCORE</small><strong id="score">0000</strong></div>
+  <div class="stat"><small>ELIMINATIONS</small><strong id="score">0000</strong></div>
  </div>
- <div class="centerMsg" id="message"></div>
+ <div id="targetInfo">GYRO AIM · TRACK THE TARGET</div>
  <div class="bottom">
-  <div><button class="pill" id="power">⚡ FREEZE <span id="freezeCount">1</span></button><div class="hint">SPECIAL ABILITY</div></div>
-  <div style="text-align:center"><button id="fire">FIRE</button><div class="hint">AIM WITH CROSSHAIR</div></div>
-  <div style="text-align:right"><button class="pill" id="restart">↻ RESET</button><div class="hint">NEW WAVE</div></div>
+  <div class="leftAction"><button class="action" id="power">⚡ FREEZE <span id="freezeCount">1</span></button><div class="hint">SPECIAL ABILITY</div></div>
+  <div style="text-align:center"><button id="fire">FIRE</button><div class="hint">LAUNCH ANTIBODY</div></div>
+  <div class="rightAction"><button class="action" id="reset">↻ RESET</button><div class="hint">RESTART WAVE</div></div>
  </div>
 </div>
-<div id="cross"></div><div id="toast"></div>
+<div id="crosshair"><div class="ring"></div></div><div id="toast"></div>
 <div id="overlay"><div class="panel">
- <div class="logo">TRUE SPATIAL AR // COMPATIBILITY BUILD</div>
+ <div class="kicker">CAMERA-BASED 3D SHOOTER · ANDROID</div>
  <div class="title">ANTIBODY<br><span>THE IMMUNE WARS</span></div>
- <div class="sub">The microbes will be placed in 3D space in front of you and stay in the room as you move. No floor scan, no surface placement. Aim with the centre crosshair and press FIRE to launch an antibody.</div>
+ <div class="desc">Your camera becomes the battlefield. 3D microbes float through your view. Tilt your phone to aim, then launch antibodies with the FIRE button. No ARCore or surface scanning required.</div>
  <div class="steps">
-  <div class="step"><b>01 / DEPLOY</b>Start AR; the arena appears ahead.</div>
-  <div class="step"><b>02 / LOOK</b>Move your phone to find microbes.</div>
-  <div class="step"><b>03 / AIM</b>Line up the centre crosshair.</div>
-  <div class="step"><b>04 / FIRE</b>Tap FIRE to launch an antibody.</div>
+  <div class="step"><b>01 / CAMERA</b>Allow access to your rear camera.</div>
+  <div class="step"><b>02 / AIM</b>Tilt your phone to move the crosshair.</div>
+  <div class="step"><b>03 / FIRE</b>Press FIRE to launch an antibody.</div>
+  <div class="step"><b>04 / SURVIVE</b>Clear waves before infection reaches 100%.</div>
  </div>
- <button id="start">ENTER TRUE AR BATTLE</button>
- <div id="status">Requires Android Chrome, an ARCore-supported phone and an HTTPS page. This build tries several AR session configurations for better Android compatibility. No plane detection is used.</div>
+ <button id="start">START IMMUNE DEFENCE</button>
+ <div id="status">Gyroscope aiming works on supported Android browsers. If motion access is unavailable, drag on the screen to aim.</div>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 
-const host=document.getElementById('game'),overlay=document.getElementById('overlay');
-const statusEl=document.getElementById('status'),msg=document.getElementById('message');
-const infectionEl=document.getElementById('infection'),infectionBar=document.getElementById('infectionBar');
-const scoreEl=document.getElementById('score'),levelEl=document.getElementById('level'),toastEl=document.getElementById('toast');
-let renderer,scene,camera,session,refSpace,enemyRoot,arenaPlaced=false;
-let enemies=[],projectiles=[],score=0,infection=0,level=1,freeze=1,lastSpawn=0,spawnInterval=2800,frozenUntil=0,gameOver=false,anchorReady=false;
-const raycaster=new THREE.Raycaster(),clock=new THREE.Clock();
-const palette=[
- new THREE.MeshStandardMaterial({color:0xff426f,emissive:0x8f102f,emissiveIntensity:.75,roughness:.3}),
- new THREE.MeshStandardMaterial({color:0x9d65ff,emissive:0x4b159d,emissiveIntensity:.75,roughness:.3}),
- new THREE.MeshStandardMaterial({color:0x78e85b,emissive:0x286b18,emissiveIntensity:.75,roughness:.3}),
- new THREE.MeshStandardMaterial({color:0xffa43d,emissive:0x8d3c0a,emissiveIntensity:.75,roughness:.3})
-];
-const projectileMat=new THREE.MeshBasicMaterial({color:0x9dfaff});
-function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.style.opacity=0,1300)}
-function hud(){infection=Math.max(0,Math.min(100,infection));infectionEl.textContent=Math.round(infection)+'%';infectionBar.style.width=infection+'%';infectionBar.style.background=infection>70?'#ff5578':'linear-gradient(90deg,#55e7ff,#67f5b2)';scoreEl.textContent=String(score).padStart(4,'0');document.getElementById('freezeCount').textContent=freeze}
-function setupRenderer(){
+const $=id=>document.getElementById(id),video=$('camera'),overlay=$('overlay'),status=$('status'),toastEl=$('toast');
+let renderer,scene,camera,stream,enemyRoot,clock=new THREE.Clock();
+let enemies=[],shots=[],score=0,infection=0,level=1,freeze=1,lastSpawn=0,spawnEvery=2800,frozenUntil=0,gameOver=false,gyroOn=false;
+let aimX=0,aimY=0,baseGamma=null,baseBeta=null,dragging=false,lastTouch=null;
+const raycaster=new THREE.Raycaster(),v2=new THREE.Vector2();
+const colors=[0xff3d70,0x9c62ff,0x71ed54,0xffa33d,0x28d9e8];
+function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast._timer);toast._timer=setTimeout(()=>toastEl.style.opacity=0,1250)}
+function updateHUD(){infection=Math.max(0,Math.min(100,infection));$('infection').textContent=Math.round(infection)+'%';$('infectionBar').style.width=infection+'%';$('infectionBar').style.background=infection>70?'#ff4e7d':'linear-gradient(90deg,#4ce3ff,#7affc2)';$('score').textContent=String(score).padStart(4,'0');$('freezeCount').textContent=freeze}
+function createRenderer(){
  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
- host.appendChild(renderer.domElement);
- scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);
- scene.add(new THREE.HemisphereLight(0xd8faff,0x27344c,1.7));
- const key=new THREE.DirectionalLight(0xffffff,1.7);key.position.set(-2,4,3);scene.add(key);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
+ $('game').appendChild(renderer.domElement);
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,40);camera.position.set(0,0,0);
+ scene.add(new THREE.HemisphereLight(0xc8f5ff,0x18233c,2.0));
+ const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-2,4,3);scene.add(key);
+ const rim=new THREE.PointLight(0x24cfff,16,8);rim.position.set(0,1,-3);scene.add(rim);
  enemyRoot=new THREE.Group();scene.add(enemyRoot);
 }
-function placeWorldArena(frame){
- if(anchorReady||!frame)return;
- const pose=frame.getViewerPose(refSpace);if(!pose)return;
- const m=new THREE.Matrix4().fromArray(pose.transform.matrix);
- const pos=new THREE.Vector3(),quat=new THREE.Quaternion(),scale=new THREE.Vector3();m.decompose(pos,quat,scale);
- const forward=new THREE.Vector3(0,0,-1).applyQuaternion(quat).normalize();
- enemyRoot.position.copy(pos).addScaledVector(forward,2.0);
- enemyRoot.quaternion.copy(quat);
- anchorReady=true;arenaPlaced=true;
- levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';msg.textContent='AIM WITH THE CROSSHAIR — PRESS FIRE';
- lastSpawn=performance.now();spawnWave();toast('AR ARENA DEPLOYED');
-}
 function makeEnemy(){
- const g=new THREE.Group(),type=Math.floor(Math.random()*4),size=.085+Math.random()*.025;
- g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(size,2),palette[type]));
- for(let i=0;i<12;i++){
-  const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
-  const spike=new THREE.Mesh(new THREE.ConeGeometry(size*.13,size*.45,6),palette[type]);
-  spike.position.copy(d).multiplyScalar(size*.9);spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);g.add(spike);
- }
- const eyeMat=new THREE.MeshBasicMaterial({color:0x07111f});
- for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(size*.1,8,8),eyeMat);eye.position.set((i?1:-1)*size*.24,size*.12,size*.82);g.add(eye)}
- const x=(Math.random()-.5)*1.15,y=(Math.random()-.5)*.85,z=(Math.random()-.5)*.45;
- g.position.set(x,y,z);g.userData={hp:type===3?2:1,type,phase:Math.random()*6,baseX:x,baseY:y,baseZ:z};
- enemyRoot.add(g);enemies.push(g);
+ const g=new THREE.Group(),type=Math.floor(Math.random()*colors.length),size=.105+Math.random()*.035;
+ const bodyMat=new THREE.MeshPhysicalMaterial({color:colors[type],emissive:colors[type],emissiveIntensity:.28,roughness:.24,metalness:.12,clearcoat:.8,clearcoatRoughness:.18});
+ const body=new THREE.Mesh(new THREE.IcosahedronGeometry(size,2),bodyMat);g.add(body);
+ const spikeMat=new THREE.MeshStandardMaterial({color:colors[type],emissive:colors[type],emissiveIntensity:.45,metalness:.25,roughness:.28});
+ for(let i=0;i<15;i++){const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const spike=new THREE.Mesh(new THREE.ConeGeometry(size*.12,size*.48,7),spikeMat);spike.position.copy(d).multiplyScalar(size*.88);spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);g.add(spike)}
+ // Small bright eyes and orbiting particles.
+ const eyeMat=new THREE.MeshBasicMaterial({color:0x07111d});
+ for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(size*.105,10,10),eyeMat);eye.position.set((i?1:-1)*size*.24,size*.13,size*.82);g.add(eye)}
+ const orbit=new THREE.Mesh(new THREE.TorusGeometry(size*1.48,.004,5,48),new THREE.MeshBasicMaterial({color:0x9dfaff,transparent:true,opacity:.8}));orbit.rotation.x=Math.PI/2.7;g.add(orbit);
+ const x=(Math.random()-.5)*1.5,y=(Math.random()-.5)*1.05,z=-2.1-Math.random()*1.9;
+ g.position.set(x,y,z);g.userData={type,hp:type===4?2:1,phase:Math.random()*6,baseX:x,baseY:y,baseZ:z,drift:.1+Math.random()*.12,scale:size};enemyRoot.add(g);enemies.push(g);
 }
-function spawnWave(){for(let i=0;i<Math.min(3+level,9);i++)setTimeout(()=>{if(anchorReady&&!gameOver)makeEnemy()},i*260);lastSpawn=performance.now()}
-function damage(target){
- if(!target||!enemyRoot.children.includes(target))return;
- target.userData.hp--;
- if(target.userData.hp<=0){enemyRoot.remove(target);enemies=enemies.filter(e=>e!==target);const pts=100+level*10;score+=pts;infection=Math.max(0,infection-1.5);toast('PATHOGEN NEUTRALISED +'+pts)}
- else toast('HIT — ONE MORE ANTIBODY');
- hud();
+function spawnWave(){for(let i=0;i<Math.min(4+level,10);i++)setTimeout(()=>{if(!gameOver)makeEnemy()},i*260);lastSpawn=performance.now()}
+function updateAimFromGyro(gamma,beta){
+ if(baseGamma===null){baseGamma=gamma;baseBeta=beta;return}
+ const dg=gamma-baseGamma,db=beta-baseBeta;
+ // Gentle, clamped aiming response; phone tilt shifts crosshair across screen.
+ aimX=THREE.MathUtils.clamp(dg/24,-.82,.82);
+ aimY=THREE.MathUtils.clamp(-(db)/25,-.72,.72);
+ setCrosshair();
+}
+function setCrosshair(){const x=(.5+aimX*.43)*innerWidth,y=(.5+aimY*.40)*innerHeight;$('crosshair').style.left=x+'px';$('crosshair').style.top=y+'px'}
+function enableGyro(){
+ const handler=e=>{if(e.gamma===null||e.beta===null)return;gyroOn=true;updateAimFromGyro(e.gamma,e.beta);$('targetInfo').textContent='GYRO AIM ACTIVE · TILT TO TRACK'};
+ if(typeof DeviceOrientationEvent!=='undefined'){
+  if(typeof DeviceOrientationEvent.requestPermission==='function'){
+   DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')window.addEventListener('deviceorientation',handler,true);else status.textContent='Motion permission denied. Drag the screen to aim.'}).catch(()=>{status.textContent='Gyroscope unavailable. Drag the screen to aim.'});
+  }else window.addEventListener('deviceorientation',handler,true);
+ }
+}
+function aimRay(){
+ v2.set(aimX,-aimY);raycaster.setFromCamera(v2,camera);
+ return {origin:new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld),direction:raycaster.ray.direction.clone()};
 }
 function fire(){
- if(!anchorReady||gameOver)return;
- const xrCamera=renderer.xr.getCamera(camera);
- raycaster.setFromCamera(new THREE.Vector2(0,0),xrCamera);
- const origin=new THREE.Vector3().setFromMatrixPosition(xrCamera.matrixWorld);
- const direction=new THREE.Vector3(0,0,-1).applyQuaternion(xrCamera.quaternion).normalize();
- const hits=raycaster.intersectObjects(enemyRoot.children,true);
- let target=null,impact=origin.clone().addScaledVector(direction,3.5);
- if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==enemyRoot)obj=obj.parent;target=obj;impact=hits[0].point.clone()}
- const bead=new THREE.Mesh(new THREE.SphereGeometry(.025,12,12),projectileMat);bead.position.copy(origin).addScaledVector(direction,.18);scene.add(bead);
- projectiles.push({mesh:bead,start:bead.position.clone(),end:impact,target,elapsed:0,duration:.24});
+ if(gameOver)return;
+ const {origin,direction}=aimRay(),hits=raycaster.intersectObjects(enemyRoot.children,true);
+ let target=null,end=origin.clone().addScaledVector(direction,6);
+ if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==enemyRoot)obj=obj.parent;target=obj;end=hits[0].point.clone()}
+ const material=new THREE.MeshBasicMaterial({color:0xb8ffff});
+ const bolt=new THREE.Mesh(new THREE.SphereGeometry(.035,12,12),material);bolt.position.copy(origin).addScaledVector(direction,.25);scene.add(bolt);
+ shots.push({mesh:bolt,start:bolt.position.clone(),end,target,progress:0,duration:.22});
  toast(target?'ANTIBODY LAUNCHED':'ANTIBODY FIRED');
 }
-function reset(){
- enemies.forEach(e=>enemyRoot.remove(e));enemies=[];projectiles.forEach(p=>scene.remove(p.mesh));projectiles=[];
- score=0;infection=0;level=1;freeze=1;gameOver=false;spawnInterval=2800;lastSpawn=performance.now();hud();levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';msg.textContent='AIM WITH THE CROSSHAIR — PRESS FIRE';spawnWave();toast('IMMUNE SYSTEM RESET');
+function hitEnemy(target){
+ if(!target||!enemyRoot.children.includes(target))return;
+ target.userData.hp--;
+ if(target.userData.hp<=0){
+  // Bright expanding hit pulse.
+  const burst=new THREE.Mesh(new THREE.SphereGeometry(.09,16,16),new THREE.MeshBasicMaterial({color:0x9effff,transparent:true,opacity:.8}));
+  burst.position.copy(target.position);enemyRoot.add(burst);
+  const start=performance.now();const animate=()=>{const t=Math.min(1,(performance.now()-start)/240);burst.scale.setScalar(1+t*5);burst.material.opacity=.8*(1-t);if(t<1)requestAnimationFrame(animate);else enemyRoot.remove(burst)};animate();
+  enemyRoot.remove(target);enemies=enemies.filter(e=>e!==target);score+=100+level*10;infection=Math.max(0,infection-1.5);toast('NEUTRALISED  +'+(100+level*10));
+ }else toast('SHIELD BROKEN · HIT AGAIN');
+ updateHUD();
 }
-async function startAR(){
- if(!navigator.xr){statusEl.textContent='WebXR immersive AR is unavailable. Use Chrome on an ARCore-supported Android phone.';return}
+function reset(){enemies.forEach(e=>enemyRoot.remove(e));enemies=[];shots.forEach(s=>scene.remove(s.mesh));shots=[];score=0;infection=0;level=1;freeze=1;gameOver=false;spawnEvery=2800;lastSpawn=performance.now();updateHUD();$('level').textContent='LEVEL 01 · VIRAL SCOUTS';$('targetInfo').textContent='GYRO AIM · TRACK THE TARGET';spawnWave();toast('IMMUNE SYSTEM RESTORED')}
+async function start(){
  try{
-  const supported=await navigator.xr.isSessionSupported('immersive-ar');
-  if(!supported){statusEl.textContent='This browser/device does not support immersive AR. This version intentionally does not fall back to a flat camera overlay.';return}
-  setupRenderer();
-  // Try the most compatible immersive-AR session first. Some Android browsers
-  // reject optional DOM-overlay/local-floor combinations even when AR itself works.
-  let lastSessionError=null;
-  const configs=[
-   {optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}},
-   {optionalFeatures:['local-floor']},
-   {}
-  ];
-  for(const config of configs){
-   try{session=await navigator.xr.requestSession('immersive-ar',config);break}
-   catch(err){lastSessionError=err}
-  }
-  if(!session)throw lastSessionError||new Error('No supported immersive AR session configuration was accepted');
-  renderer.xr.setReferenceSpaceType('local');
-  await renderer.xr.setSession(session);
-  refSpace=await session.requestReferenceSpace('local');
-  // Hardware select/tap input is a fallback if the browser does not expose DOM overlay.
-  session.addEventListener('select',()=>fire());
-  overlay.style.display='none';
-  msg.textContent='INITIALISING SPATIAL TRACKING…';
-  session.addEventListener('end',()=>{session=null;anchorReady=false;arenaPlaced=false;overlay.style.display='flex';statusEl.textContent='AR session ended. Start a new session to play again.'});
-  renderer.setAnimationLoop((time,frame)=>render(time,frame));
- }catch(e){
-  statusEl.textContent='Could not start true AR: '+(e.message||e)+'. Check Chrome camera permission and ARCore support.';
-  if(renderer){renderer.dispose();host.innerHTML='';renderer=null}
- }
+  status.textContent='Opening camera…';
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  video.srcObject=stream;await video.play();createRenderer();overlay.style.display='none';enableGyro();spawnWave();renderer.setAnimationLoop(render);toast('IMMUNE DEFENCE ONLINE');
+ }catch(e){status.textContent='Camera error: '+(e.message||e)+'. Open the HTTPS GitHub Pages link in Chrome and allow camera access.'}
 }
-function render(time,frame){
- if(!renderer)return;
- if(!anchorReady)placeWorldArena(frame);
+function render(){
  const dt=Math.min(clock.getDelta(),.05),now=performance.now();
- if(anchorReady&&!gameOver){
-  if(now>frozenUntil){
-   enemies.forEach(e=>{e.userData.phase+=dt*1.8;e.position.x=e.userData.baseX+Math.sin(e.userData.phase)*.11;e.position.y=e.userData.baseY+Math.cos(e.userData.phase*1.2)*.08;e.rotation.x+=dt*.6;e.rotation.y+=dt});
-   if(now-lastSpawn>spawnInterval){infection+=4+level*.7;hud();spawnWave()}
-   if(enemies.length===0&&now-lastSpawn>650){level++;spawnInterval=Math.max(950,2800-level*180);levelEl.textContent='LEVEL '+level+' // '+(level<3?'BACTERIAL SWARM':level<5?'MUTANT STRAIN':'SUPERPATHOGEN');toast('WAVE CLEARED — LEVEL '+level);spawnWave()}
-   if(infection>=100){gameOver=true;msg.innerHTML='<b>INFECTION OVERRUN</b><br>Tap RESET to try again.';toast('THE IMMUNE SYSTEM HAS FALLEN')}
-  }
- }
- for(let i=projectiles.length-1;i>=0;i--){
-  const p=projectiles[i];p.elapsed+=dt;const t=Math.min(1,p.elapsed/p.duration);p.mesh.position.lerpVectors(p.start,p.end,t);
-  if(t>=1){if(p.target&&enemyRoot.children.includes(p.target))damage(p.target);scene.remove(p.mesh);projectiles.splice(i,1)}
- }
+ if(!gameOver&&now>frozenUntil){
+  enemies.forEach(e=>{
+   e.userData.phase+=dt*(1.3+level*.06);
+   e.position.x=e.userData.baseX+Math.sin(e.userData.phase)*e.userData.drift;
+   e.position.y=e.userData.baseY+Math.cos(e.userData.phase*1.3)*e.userData.drift*.75;
+   e.position.z+=dt*(.045+level*.004);
+   e.rotation.x+=dt*.5;e.rotation.y+=dt*.85;
+  });
+  if(now-lastSpawn>spawnEvery){infection+=4+level*.7;updateHUD();spawnWave()}
+  if(enemies.length===0&&now-lastSpawn>750){level++;spawnEvery=Math.max(1050,2800-level*170);$('level').textContent='LEVEL '+String(level).padStart(2,'0')+' · '+(level<3?'BACTERIAL SWARM':level<5?'MUTANT STRAIN':'SUPERPATHOGEN');toast('WAVE CLEARED · LEVEL '+level);spawnWave()}
+  if(infection>=100){gameOver=true;$('targetInfo').textContent='INFECTION OVERRUN · PRESS RESET';toast('THE IMMUNE SYSTEM HAS FALLEN')}
+ }else if(!gameOver){enemies.forEach(e=>e.rotation.y+=dt*.15)}
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.progress+=dt/s.duration;const t=Math.min(1,s.progress);s.mesh.position.lerpVectors(s.start,s.end,t);if(t>=1){if(s.target)hitEnemy(s.target);scene.remove(s.mesh);shots.splice(i,1)}}
+ // Enemies that get too close slip past and increase infection.
+ enemies.slice().forEach(e=>{if(e.position.z>-.65){enemyRoot.remove(e);enemies=enemies.filter(x=>x!==e);infection+=6;updateHUD();toast('PATHOGEN BREACHED DEFENCE')}});
  renderer.render(scene,camera);
 }
-document.getElementById('start').addEventListener('click',startAR);
-document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire()});
-document.getElementById('power').addEventListener('click',()=>{if(freeze<=0||gameOver||!anchorReady)return;freeze--;frozenUntil=performance.now()+4500;hud();toast('FREEZE BLAST — 4.5 SECONDS')});
-document.getElementById('restart').addEventListener('click',()=>{if(anchorReady)reset()});
-window.addEventListener('resize',()=>{if(renderer){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
+$('start').addEventListener('click',start);
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire()});
+$('power').addEventListener('click',()=>{if(freeze<=0||gameOver)return;freeze--;frozenUntil=performance.now()+4500;updateHUD();toast('FREEZE BLAST · 4.5 SEC')});
+$('reset').addEventListener('click',reset);
+// Drag aiming is the fallback when a browser/device does not expose motion sensors.
+$('game').addEventListener('pointerdown',e=>{dragging=true;lastTouch={x:e.clientX,y:e.clientY}});
+$('game').addEventListener('pointermove',e=>{if(!dragging||gyroOn)return;const dx=e.clientX-lastTouch.x,dy=e.clientY-lastTouch.y;lastTouch={x:e.clientX,y:e.clientY};aimX=THREE.MathUtils.clamp(aimX+dx/innerWidth*1.5,-.82,.82);aimY=THREE.MathUtils.clamp(aimY+dy/innerHeight*1.4,-.72,.72);setCrosshair()});
+window.addEventListener('pointerup',()=>{dragging=false});
+window.addEventListener('resize',()=>{if(renderer){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();setCrosshair()}});
 </script>
 </body>
 </html>
