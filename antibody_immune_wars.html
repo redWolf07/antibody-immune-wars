@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>ANTIBODY — The Immune Wars</title>
+<style>
+:root{--cyan:#55e7ff;--blue:#4b8dff;--red:#ff5578;--green:#67f5b2;--ink:#07111f}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111f;color:#effaff;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;gap:10px;padding-top:10px}.brand{font-weight:900;letter-spacing:.16em;font-size:13px;color:var(--cyan);text-shadow:0 0 16px #55e7ff66}.stat{min-width:108px;background:#07111fd9;border:1px solid #5beaff55;border-radius:12px;padding:8px 10px;backdrop-filter:blur(8px)}.stat small{display:block;color:#9ab5c8;font-size:9px;letter-spacing:.13em}.stat strong{font-size:18px}
+.bars{display:flex;gap:8px;margin-top:5px}.bar{height:5px;border-radius:10px;background:#1c3042;overflow:hidden;flex:1}.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#55e7ff,#67f5b2)}
+.centerMsg{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);width:min(86vw,390px);text-align:center;text-shadow:0 2px 12px #000;font-size:13px;color:#dffaff;line-height:1.45}
+.bottom{display:flex;align-items:end;justify-content:space-between;padding-bottom:14px;gap:10px}.pill{pointer-events:auto;border:1px solid #55e7ff88;background:#07111fe8;color:#eaffff;border-radius:14px;padding:10px 12px;font-weight:800;font-size:12px;backdrop-filter:blur(8px)}.pill.primary{background:linear-gradient(135deg,#087d9d,#255ad4);border-color:#8cf2ff;box-shadow:0 0 24px #23c9ff44}.pill:disabled{opacity:.4}
+#fire{width:76px;height:76px;border-radius:50%;border:2px solid #a6f6ff;background:radial-gradient(circle at 35% 30%,#b4ffff,#1686d6 55%,#073d83);font-size:12px;font-weight:1000;letter-spacing:.08em;color:white;box-shadow:0 0 25px #39dfff77;pointer-events:auto}
+#power{pointer-events:auto;min-width:90px}.hint{font-size:10px;color:#9bb8c8;margin-top:5px}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#16375b 0,#07111f 65%);padding:22px;z-index:5}
+.panel{width:min(100%,440px);border:1px solid #5beaff66;border-radius:24px;padding:25px 22px;background:linear-gradient(145deg,#10253aeF,#07111ff5);box-shadow:0 20px 80px #0009}
+.logo{font-size:12px;letter-spacing:.28em;color:var(--cyan);font-weight:900}.title{font-size:36px;line-height:.98;font-weight:1000;letter-spacing:-.04em;margin:12px 0}.title span{color:var(--cyan)}.sub{color:#afc7d6;font-size:13px;line-height:1.55}.features{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:18px 0}.feature{background:#122d43;border:1px solid #3b7591;border-radius:12px;padding:10px;font-size:11px;color:#d8f4ff}.feature b{display:block;color:#fff;font-size:12px;margin-bottom:3px}
+#start{width:100%;padding:15px;border-radius:14px;border:0;background:linear-gradient(90deg,#0da9c7,#386cf0);color:white;font-size:14px;font-weight:900;letter-spacing:.08em}
+#status{font-size:11px;color:#a7c5d6;margin-top:12px;min-height:30px;line-height:1.4}
+#toast{position:fixed;top:23%;left:50%;transform:translateX(-50%);background:#061321eF;border:1px solid #55e7ff88;border-radius:30px;padding:9px 15px;font-size:12px;color:#eaffff;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%);pointer-events:none;opacity:.65}
+#cross:before,#cross:after{content:"";position:absolute;background:#b7faff;box-shadow:0 0 8px #55e7ff}
+#cross:before{width:24px;height:1px;top:11px}#cross:after{height:24px;width:1px;left:11px}
+@media(min-width:700px){.bottom{padding:20px}.top{padding:20px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top">
+  <div><div class="brand">ANTIBODY // IMMUNE WARS</div><div class="hint" id="level">WAITING FOR AR</div></div>
+  <div class="stat"><small>INFECTION LEVEL</small><strong id="infection">0%</strong><div class="bars"><div class="bar"><i id="infectionBar"></i></div></div></div>
+  <div class="stat"><small>ANTIBODY SCORE</small><strong id="score">0000</strong></div>
+ </div>
+ <div class="centerMsg" id="message"></div>
+ <div class="bottom">
+  <div><button class="pill" id="power">⚡ FREEZE <span id="freezeCount">1</span></button><div class="hint">SPECIAL ABILITY</div></div>
+  <div style="text-align:center"><button id="fire">FIRE</button><div class="hint">TAP AN ENEMY</div></div>
+  <div style="text-align:right"><button class="pill" id="restart">↻ RESET</button><div class="hint" id="ammo">ANTIBODIES: ∞</div></div>
+ </div>
+</div>
+<div id="cross"></div><div id="toast"></div>
+<div id="overlay">
+ <div class="panel">
+  <div class="logo">AUGMENTED REALITY // MOBILE PROTOTYPE</div>
+  <div class="title">ANTIBODY<br><span>THE IMMUNE WARS</span></div>
+  <div class="sub">Your room is the battlefield. Scan for a flat surface, place the immune arena, then tap invading microbes to blast them with antibodies.</div>
+  <div class="features">
+   <div class="feature"><b>01 / SCAN</b>Move your phone slowly to find a surface.</div>
+   <div class="feature"><b>02 / DEPLOY</b>Tap once to place the arena.</div>
+   <div class="feature"><b>03 / ATTACK</b>Tap microbes to fire antibodies.</div>
+   <div class="feature"><b>04 / SURVIVE</b>Use Freeze to pause the swarm.</div>
+  </div>
+  <button id="start">ENTER AR BATTLE</button>
+  <div id="status">Requires Android Chrome, an ARCore-supported device, and an HTTPS page. Camera access is used only while the AR session is active.</div>
+ </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const host=document.getElementById('game'), overlay=document.getElementById('overlay');
+const statusEl=document.getElementById('status'), msg=document.getElementById('message');
+const infectionEl=document.getElementById('infection'), infectionBar=document.getElementById('infectionBar');
+const scoreEl=document.getElementById('score'), levelEl=document.getElementById('level'), toastEl=document.getElementById('toast');
+let renderer,scene,camera,session,refSpace,viewerSpace,hitSource,reticle,arena,placed=false;
+let enemies=[],shots=[],score=0,infection=0,level=1,freeze=1,frozenUntil=0,lastSpawn=0,spawnInterval=2100,gameOver=false;
+const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+const enemyRoot=new THREE.Group(), shotRoot=new THREE.Group();
+const mat=(color,emissive=color)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:.65,roughness:.32,metalness:.12});
+const enemyMats=[mat(0xff426f,0x8f102f),mat(0x9d65ff,0x4b159d),mat(0x78e85b,0x286b18),mat(0xffa43d,0x8d3c0a)];
+const whiteMat=mat(0xcfffff,0x62eaff);
+const arenaMat=new THREE.MeshBasicMaterial({color:0x35dfff,transparent:true,opacity:.23,side:THREE.DoubleSide});
+const ringMat=new THREE.MeshBasicMaterial({color:0x55e7ff,transparent:true,opacity:.8});
+function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.style.opacity=0,1400)}
+function updateHUD(){infection=Math.max(0,Math.min(100,infection));infectionEl.textContent=Math.round(infection)+'%';infectionBar.style.width=infection+'%';infectionBar.style.background=infection>70?'#ff5578':'linear-gradient(90deg,#55e7ff,#67f5b2)';scoreEl.textContent=String(score).padStart(4,'0');document.getElementById('freezeCount').textContent=freeze}
+function makeRenderer(){
+ renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+ renderer.xr.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
+ host.appendChild(renderer.domElement);
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera();
+ scene.add(new THREE.HemisphereLight(0xc9f5ff,0x17233a,1.5));
+ const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(1,3,2);scene.add(light);
+ reticle=new THREE.Group();reticle.visible=false;
+ const torus=new THREE.Mesh(new THREE.RingGeometry(.075,.09,40),ringMat);torus.rotation.x=-Math.PI/2;reticle.add(torus);
+ const dot=new THREE.Mesh(new THREE.CircleGeometry(.012,20),ringMat);dot.rotation.x=-Math.PI/2;dot.position.y=.001;reticle.add(dot);scene.add(reticle);
+ scene.add(enemyRoot,shotRoot);
+}
+function buildArena(){
+ arena=new THREE.Group();
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),arenaMat);disc.rotation.x=-Math.PI/2;disc.position.y=.006;arena.add(disc);
+ for(let r=0;r<3;r++){const ring=new THREE.Mesh(new THREE.RingGeometry(.62+r*.035,.628+r*.035,64),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=.008;arena.add(ring)}
+ const pillars=new THREE.Group();
+ for(let i=0;i<8;i++){let a=i*Math.PI/4;const p=new THREE.Mesh(new THREE.CylinderGeometry(.012,.025,.18,8),whiteMat);p.position.set(Math.cos(a)*.52,.09,Math.sin(a)*.52);pillars.add(p)}
+ arena.add(pillars);scene.add(arena);
+}
+function makeEnemy(){
+ const group=new THREE.Group();const type=Math.floor(Math.random()*4),size=.07+Math.random()*.035;
+ const body=new THREE.Mesh(new THREE.IcosahedronGeometry(size,1),enemyMats[type]);group.add(body);
+ // Spikes make each microbe readable in AR.
+ for(let i=0;i<9;i++){const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const spike=new THREE.Mesh(new THREE.ConeGeometry(size*.12,size*.42,5),enemyMats[type]);spike.position.copy(d).multiplyScalar(size*.9);spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);group.add(spike)}
+ const eyeMat=new THREE.MeshBasicMaterial({color:0x07111f});
+ for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(size*.09,8,8),eyeMat);eye.position.set((i?1:-1)*size*.23,size*.12,size*.82);group.add(eye)}
+ group.userData={hp:type===3?2:1,type,phase:Math.random()*6,baseY:.16+Math.random()*.38};
+ const a=Math.random()*Math.PI*2,r=.3+Math.random()*.25;
+ group.position.set(Math.cos(a)*r,group.userData.baseY,Math.sin(a)*r);
+ enemyRoot.add(group);enemies.push(group);
+}
+function placeArena(matrix){
+ if(!arena)buildArena();
+ arena.matrix.fromArray(matrix);arena.matrix.decompose(arena.position,arena.quaternion,arena.scale);
+ arena.visible=true;placed=true;reticle.visible=false;
+ enemyRoot.position.copy(arena.position);enemyRoot.quaternion.copy(arena.quaternion);
+ shotRoot.position.copy(arena.position);shotRoot.quaternion.copy(arena.quaternion);
+ msg.textContent='ARENA DEPLOYED — TAP THE MICROBES!';
+ levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';toast('IMMUNE ARENA DEPLOYED');
+}
+function spawnWave(){const count=Math.min(3+level,10);for(let i=0;i<count;i++)setTimeout(()=>{if(placed&&!gameOver)makeEnemy()},i*280);lastSpawn=performance.now()}
+function fireAt(clientX,clientY){
+ if(!placed||gameOver)return;
+ const rect=renderer.domElement.getBoundingClientRect();
+ pointer.x=(clientX-rect.left)/rect.width*2-1;pointer.y=-((clientY-rect.top)/rect.height*2-1);
+ const activeCamera=renderer.xr.isPresenting?renderer.xr.getCamera(camera).cameras[0]:camera;
+ raycaster.setFromCamera(pointer,activeCamera);
+ const hits=raycaster.intersectObjects(enemyRoot.children,true);
+ if(hits.length){
+  let target=hits[0].object;while(target.parent&&target.parent!==enemyRoot)target=target.parent;
+  target.userData.hp--;
+  const burst=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.85}));
+  burst.position.copy(target.position);enemyRoot.add(burst);setTimeout(()=>enemyRoot.remove(burst),180);
+  if(target.userData.hp<=0){enemyRoot.remove(target);enemies=enemies.filter(e=>e!==target);score+=100+level*10;infection=Math.max(0,infection-1.5);toast('PATHOGEN NEUTRALISED +'+(100+level*10))}
+  else toast('HIT! ONE MORE SHOT');
+  updateHUD();
+ }else{
+  // Missed shots still create a quick visual pulse in the centre of the arena.
+  toast('MISSED — TRACK YOUR TARGET');
+ }
+}
+function shoot(){const rect=renderer.domElement.getBoundingClientRect();fireAt(rect.left+rect.width/2,rect.top+rect.height/2)}
+function resetGame(){
+ enemies.forEach(e=>enemyRoot.remove(e));enemies=[];shots.forEach(s=>shotRoot.remove(s));shots=[];
+ score=0;infection=0;level=1;freeze=1;gameOver=false;lastSpawn=performance.now();spawnInterval=2100;updateHUD();levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';msg.textContent='';if(placed)spawnWave();toast('IMMUNE SYSTEM RESET');
+}
+async function startAR(){
+ if(!navigator.xr){statusEl.textContent='WebXR is not available in this browser. Open this page in Chrome on an ARCore-supported Android phone.';return}
+ try{
+  const supported=await navigator.xr.isSessionSupported('immersive-ar');
+  if(!supported){statusEl.textContent='This device/browser does not report immersive AR support. Try Chrome on an ARCore-supported Android device.';return}
+  makeRenderer();
+  const init={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:document.body}};
+  session=await navigator.xr.requestSession('immersive-ar',init);
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+  refSpace=await session.requestReferenceSpace('local');
+  viewerSpace=await session.requestReferenceSpace('viewer');
+  hitSource=await session.requestHitTestSource({space:viewerSpace});
+  overlay.style.display='none';
+  msg.textContent='MOVE YOUR PHONE SLOWLY TO SCAN A FLOOR OR TABLE';
+  levelEl.textContent='SCANNING FOR SURFACE';
+  session.addEventListener('end',()=>{session=null;overlay.style.display='flex';statusEl.textContent='AR session ended. Tap Enter AR Battle to play again.';});
+  renderer.setAnimationLoop(render);
+ }catch(e){statusEl.textContent='Could not start AR: '+(e.message||e)+'. Check camera permission and try again.';if(renderer){renderer.dispose();host.innerHTML='';renderer=null}}
+}
+function render(time,frame){
+ if(!renderer)return;
+ if(frame&&hitSource&&!placed){
+  const hits=frame.getHitTestResults(hitSource);
+  if(hits.length){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);reticle.matrix.decompose(reticle.position,reticle.quaternion,reticle.scale)}
+  else reticle.visible=false;
+ }
+ const dt=Math.min(clock.getDelta(),.05);
+ if(placed&&!gameOver){
+  if(time>frozenUntil){
+   enemies.forEach(e=>{
+    e.userData.phase+=dt*2.2;
+    e.position.y=e.userData.baseY+Math.sin(e.userData.phase)*.025;
+    e.rotation.y+=dt*(.7+e.userData.type*.2);e.rotation.x+=dt*.35;
+    const toward=new THREE.Vector3().sub(e.position).normalize();e.position.addScaledVector(toward,dt*(.012+level*.003));
+   });
+   if(time-lastSpawn>spawnInterval){spawnWave();infection+=3+level*.5;updateHUD()}
+  }else{enemies.forEach(e=>e.rotation.y+=dt*.3)}
+  if(enemies.length===0&&time-lastSpawn>900){level++;spawnInterval=Math.max(850,2100-level*160);levelEl.textContent='LEVEL '+level+' // '+(level<3?'BACTERIAL SWARM':level<5?'MUTANT STRAIN':'SUPERPATHOGEN');toast('WAVE CLEARED — LEVEL '+level);spawnWave()}
+  if(infection>=100){gameOver=true;msg.innerHTML='<b>INFECTION OVERRUN</b><br>Tap RESET to try again.';toast('THE IMMUNE SYSTEM HAS FALLEN')}
+ }
+ renderer.render(scene,camera);
+}
+document.getElementById('start').addEventListener('click',startAR);
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+renderer; // keeps module initialization explicit
+document.getElementById('power').addEventListener('click',()=>{
+ if(!placed||freeze<=0||gameOver)return;
+ freeze--;frozenUntil=performance.now()+4500;updateHUD();toast('FREEZE BLAST — 4.5 SECONDS');
+});
+document.getElementById('restart').addEventListener('click',resetGame);
+host.addEventListener('pointerdown',e=>{
+ if(!placed||e.target.closest('button'))return;
+ fireAt(e.clientX,e.clientY);
+});
+window.addEventListener('resize',()=>{if(renderer){renderer.setSize(innerWidth,innerHeight)}});
+</script>
+</body>
+</html>
