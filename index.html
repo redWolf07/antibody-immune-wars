@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07111f">
-<title>ANTIBODY — The Immune Wars v0.4</title>
+<title>ANTIBODY — The Immune Wars v0.5</title>
 <style>
 :root{--cyan:#55e7ff;--ink:#07111f}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111f;color:#effaff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none}
@@ -42,7 +42,7 @@
 </div>
 <div id="cross"></div><div id="toast"></div>
 <div id="overlay"><div class="panel">
- <div class="logo">TRUE SPATIAL AR // ANDROID PROTOTYPE</div>
+ <div class="logo">TRUE SPATIAL AR // COMPATIBILITY BUILD</div>
  <div class="title">ANTIBODY<br><span>THE IMMUNE WARS</span></div>
  <div class="sub">The microbes will be placed in 3D space in front of you and stay in the room as you move. No floor scan, no surface placement. Aim with the centre crosshair and press FIRE to launch an antibody.</div>
  <div class="steps">
@@ -52,7 +52,7 @@
   <div class="step"><b>04 / FIRE</b>Tap FIRE to launch an antibody.</div>
  </div>
  <button id="start">ENTER TRUE AR BATTLE</button>
- <div id="status">Requires Android Chrome, an ARCore-supported phone and an HTTPS page. This build uses spatial tracking without plane detection.</div>
+ <div id="status">Requires Android Chrome, an ARCore-supported phone and an HTTPS page. This build tries several AR session configurations for better Android compatibility. No plane detection is used.</div>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
@@ -140,10 +140,24 @@ async function startAR(){
   const supported=await navigator.xr.isSessionSupported('immersive-ar');
   if(!supported){statusEl.textContent='This browser/device does not support immersive AR. This version intentionally does not fall back to a flat camera overlay.';return}
   setupRenderer();
-  session=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['local-floor','dom-overlay'],domOverlay:{root:document.body}});
+  // Try the most compatible immersive-AR session first. Some Android browsers
+  // reject optional DOM-overlay/local-floor combinations even when AR itself works.
+  let lastSessionError=null;
+  const configs=[
+   {optionalFeatures:['dom-overlay'],domOverlay:{root:document.body}},
+   {optionalFeatures:['local-floor']},
+   {}
+  ];
+  for(const config of configs){
+   try{session=await navigator.xr.requestSession('immersive-ar',config);break}
+   catch(err){lastSessionError=err}
+  }
+  if(!session)throw lastSessionError||new Error('No supported immersive AR session configuration was accepted');
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(session);
   refSpace=await session.requestReferenceSpace('local');
+  // Hardware select/tap input is a fallback if the browser does not expose DOM overlay.
+  session.addEventListener('select',()=>fire());
   overlay.style.display='none';
   msg.textContent='INITIALISING SPATIAL TRACKING…';
   session.addEventListener('end',()=>{session=null;anchorReady=false;arenaPlaced=false;overlay.style.display='flex';statusEl.textContent='AR session ended. Start a new session to play again.'});
