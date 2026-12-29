@@ -48,15 +48,15 @@
  <div class="panel">
   <div class="logo">AUGMENTED REALITY // MOBILE PROTOTYPE</div>
   <div class="title">ANTIBODY<br><span>THE IMMUNE WARS</span></div>
-  <div class="sub">Your room is the battlefield. Scan for a flat surface, place the immune arena, then tap invading microbes to blast them with antibodies.</div>
+  <div class="sub">Your room is the battlefield. Microbes appear directly in your camera view — no floor scan or surface placement needed. Tap invading microbes to blast them with antibodies.</div>
   <div class="features">
-   <div class="feature"><b>01 / SCAN</b>Move your phone slowly to find a surface.</div>
-   <div class="feature"><b>02 / DEPLOY</b>Tap once to place the arena.</div>
+   <div class="feature"><b>01 / SCAN</b>Microbes spawn in your view.</div>
+   <div class="feature"><b>02 / DEPLOY</b>Start the battle instantly.</div>
    <div class="feature"><b>03 / ATTACK</b>Tap microbes to fire antibodies.</div>
    <div class="feature"><b>04 / SURVIVE</b>Use Freeze to pause the swarm.</div>
   </div>
   <button id="start">ENTER AR BATTLE</button>
-  <div id="status">Requires Android Chrome, an ARCore-supported device, and an HTTPS page. Camera access is used only while the AR session is active.</div>
+  <div id="status">Requires Android Chrome, an ARCore-supported device, and an HTTPS page. No surface detection is required.</div>
  </div>
 </div>
 <script type="importmap">
@@ -69,141 +69,131 @@ const host=document.getElementById('game'), overlay=document.getElementById('ove
 const statusEl=document.getElementById('status'), msg=document.getElementById('message');
 const infectionEl=document.getElementById('infection'), infectionBar=document.getElementById('infectionBar');
 const scoreEl=document.getElementById('score'), levelEl=document.getElementById('level'), toastEl=document.getElementById('toast');
-let renderer,scene,camera,session,refSpace,viewerSpace,hitSource,reticle,arena,placed=false;
-let enemies=[],shots=[],score=0,infection=0,level=1,freeze=1,frozenUntil=0,lastSpawn=0,spawnInterval=2100,gameOver=false;
-const clock=new THREE.Clock(), raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-const enemyRoot=new THREE.Group(), shotRoot=new THREE.Group();
-const mat=(color,emissive=color)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:.65,roughness:.32,metalness:.12});
-const enemyMats=[mat(0xff426f,0x8f102f),mat(0x9d65ff,0x4b159d),mat(0x78e85b,0x286b18),mat(0xffa43d,0x8d3c0a)];
-const whiteMat=mat(0xcfffff,0x62eaff);
-const arenaMat=new THREE.MeshBasicMaterial({color:0x35dfff,transparent:true,opacity:.23,side:THREE.DoubleSide});
-const ringMat=new THREE.MeshBasicMaterial({color:0x55e7ff,transparent:true,opacity:.8});
-function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.style.opacity=0,1400)}
-function updateHUD(){infection=Math.max(0,Math.min(100,infection));infectionEl.textContent=Math.round(infection)+'%';infectionBar.style.width=infection+'%';infectionBar.style.background=infection>70?'#ff5578':'linear-gradient(90deg,#55e7ff,#67f5b2)';scoreEl.textContent=String(score).padStart(4,'0');document.getElementById('freezeCount').textContent=freeze}
+let renderer,scene,camera,session,enemyRoot,score=0,infection=0,level=1,freeze=1;
+let enemies=[],lastSpawn=0,spawnInterval=2600,frozenUntil=0,gameOver=false;
+const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
+const mat=(color,emissive=color)=>new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:.8,roughness:.3,metalness:.08});
+const enemyMats=[mat(0xff426f,0x9f1034),mat(0x9d65ff,0x5515a8),mat(0x78e85b,0x286b18),mat(0xffa43d,0x963b08)];
+function toast(t){toastEl.textContent=t;toastEl.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>toastEl.style.opacity=0,1350)}
+function updateHUD(){
+ infection=Math.max(0,Math.min(100,infection));
+ infectionEl.textContent=Math.round(infection)+'%';
+ infectionBar.style.width=infection+'%';
+ infectionBar.style.background=infection>70?'#ff5578':'linear-gradient(90deg,#55e7ff,#67f5b2)';
+ scoreEl.textContent=String(score).padStart(4,'0');
+ document.getElementById('freezeCount').textContent=freeze;
+}
 function makeRenderer(){
  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
  renderer.xr.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;
  host.appendChild(renderer.domElement);
- scene=new THREE.Scene();camera=new THREE.PerspectiveCamera();
- scene.add(new THREE.HemisphereLight(0xc9f5ff,0x17233a,1.5));
- const light=new THREE.DirectionalLight(0xffffff,1.6);light.position.set(1,3,2);scene.add(light);
- reticle=new THREE.Group();reticle.visible=false;
- const torus=new THREE.Mesh(new THREE.RingGeometry(.075,.09,40),ringMat);torus.rotation.x=-Math.PI/2;reticle.add(torus);
- const dot=new THREE.Mesh(new THREE.CircleGeometry(.012,20),ringMat);dot.rotation.x=-Math.PI/2;dot.position.y=.001;reticle.add(dot);scene.add(reticle);
- scene.add(enemyRoot,shotRoot);
-}
-function buildArena(){
- arena=new THREE.Group();
- const disc=new THREE.Mesh(new THREE.CircleGeometry(.62,64),arenaMat);disc.rotation.x=-Math.PI/2;disc.position.y=.006;arena.add(disc);
- for(let r=0;r<3;r++){const ring=new THREE.Mesh(new THREE.RingGeometry(.62+r*.035,.628+r*.035,64),ringMat);ring.rotation.x=-Math.PI/2;ring.position.y=.008;arena.add(ring)}
- const pillars=new THREE.Group();
- for(let i=0;i<8;i++){let a=i*Math.PI/4;const p=new THREE.Mesh(new THREE.CylinderGeometry(.012,.025,.18,8),whiteMat);p.position.set(Math.cos(a)*.52,.09,Math.sin(a)*.52);pillars.add(p)}
- arena.add(pillars);scene.add(arena);
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.01,30);
+ scene.add(new THREE.HemisphereLight(0xc9f5ff,0x17233a,1.7));
+ const light=new THREE.DirectionalLight(0xffffff,1.5);light.position.set(1,3,2);scene.add(light);
+ // View-locked AR layer: no plane detection or placement step.
+ enemyRoot=new THREE.Group();enemyRoot.position.set(0,0,-1.65);camera.add(enemyRoot);scene.add(camera);
 }
 function makeEnemy(){
- const group=new THREE.Group();const type=Math.floor(Math.random()*4),size=.07+Math.random()*.035;
+ const group=new THREE.Group();
+ const type=Math.floor(Math.random()*4),size=.075+Math.random()*.025;
  const body=new THREE.Mesh(new THREE.IcosahedronGeometry(size,1),enemyMats[type]);group.add(body);
- // Spikes make each microbe readable in AR.
- for(let i=0;i<9;i++){const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();const spike=new THREE.Mesh(new THREE.ConeGeometry(size*.12,size*.42,5),enemyMats[type]);spike.position.copy(d).multiplyScalar(size*.9);spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);group.add(spike)}
+ for(let i=0;i<10;i++){
+  const d=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+  const spike=new THREE.Mesh(new THREE.ConeGeometry(size*.13,size*.42,5),enemyMats[type]);
+  spike.position.copy(d).multiplyScalar(size*.9);
+  spike.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);group.add(spike);
+ }
  const eyeMat=new THREE.MeshBasicMaterial({color:0x07111f});
- for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(size*.09,8,8),eyeMat);eye.position.set((i?1:-1)*size*.23,size*.12,size*.82);group.add(eye)}
- group.userData={hp:type===3?2:1,type,phase:Math.random()*6,baseY:.16+Math.random()*.38};
- const a=Math.random()*Math.PI*2,r=.3+Math.random()*.25;
- group.position.set(Math.cos(a)*r,group.userData.baseY,Math.sin(a)*r);
+ for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(size*.1,8,8),eyeMat);eye.position.set((i?1:-1)*size*.24,size*.12,size*.8);group.add(eye)}
+ group.userData={hp:type===3?2:1,type,phase:Math.random()*6,baseX:(Math.random()-.5)*.95,baseY:(Math.random()-.5)*.62};
+ group.position.set(group.userData.baseX,group.userData.baseY,Math.random()*.25);
  enemyRoot.add(group);enemies.push(group);
 }
-function placeArena(matrix){
- if(!arena)buildArena();
- arena.matrix.fromArray(matrix);arena.matrix.decompose(arena.position,arena.quaternion,arena.scale);
- arena.visible=true;placed=true;reticle.visible=false;
- enemyRoot.position.copy(arena.position);enemyRoot.quaternion.copy(arena.quaternion);
- shotRoot.position.copy(arena.position);shotRoot.quaternion.copy(arena.quaternion);
- msg.textContent='ARENA DEPLOYED — TAP THE MICROBES!';
- levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';toast('IMMUNE ARENA DEPLOYED');
+function spawnWave(){
+ const count=Math.min(3+level,9);
+ for(let i=0;i<count;i++)setTimeout(()=>{if(!gameOver)makeEnemy()},i*250);
+ lastSpawn=performance.now();
 }
-function spawnWave(){const count=Math.min(3+level,10);for(let i=0;i<count;i++)setTimeout(()=>{if(placed&&!gameOver)makeEnemy()},i*280);lastSpawn=performance.now()}
 function fireAt(clientX,clientY){
- if(!placed||gameOver)return;
+ if(gameOver)return;
  const rect=renderer.domElement.getBoundingClientRect();
- pointer.x=(clientX-rect.left)/rect.width*2-1;pointer.y=-((clientY-rect.top)/rect.height*2-1);
- const activeCamera=renderer.xr.isPresenting?renderer.xr.getCamera(camera).cameras[0]:camera;
- raycaster.setFromCamera(pointer,activeCamera);
+ pointer.x=(clientX-rect.left)/rect.width*2-1;
+ pointer.y=-((clientY-rect.top)/rect.height*2-1);
+ raycaster.setFromCamera(pointer,camera);
  const hits=raycaster.intersectObjects(enemyRoot.children,true);
- if(hits.length){
-  let target=hits[0].object;while(target.parent&&target.parent!==enemyRoot)target=target.parent;
-  target.userData.hp--;
-  const burst=new THREE.Mesh(new THREE.SphereGeometry(.055,12,12),new THREE.MeshBasicMaterial({color:0x9ffcff,transparent:true,opacity:.85}));
-  burst.position.copy(target.position);enemyRoot.add(burst);setTimeout(()=>enemyRoot.remove(burst),180);
-  if(target.userData.hp<=0){enemyRoot.remove(target);enemies=enemies.filter(e=>e!==target);score+=100+level*10;infection=Math.max(0,infection-1.5);toast('PATHOGEN NEUTRALISED +'+(100+level*10))}
-  else toast('HIT! ONE MORE SHOT');
-  updateHUD();
- }else{
-  // Missed shots still create a quick visual pulse in the centre of the arena.
-  toast('MISSED — TRACK YOUR TARGET');
- }
+ if(!hits.length){toast('AIM AT A MICROBE');return}
+ let target=hits[0].object;
+ while(target.parent&&target.parent!==enemyRoot)target=target.parent;
+ target.userData.hp--;
+ const burst=new THREE.Mesh(new THREE.SphereGeometry(.065,12,12),new THREE.MeshBasicMaterial({color:0xbaffff,transparent:true,opacity:.9}));
+ burst.position.copy(target.position);enemyRoot.add(burst);setTimeout(()=>enemyRoot.remove(burst),160);
+ if(target.userData.hp<=0){
+  enemyRoot.remove(target);enemies=enemies.filter(e=>e!==target);
+  const points=100+level*10;score+=points;infection=Math.max(0,infection-1.5);toast('NEUTRALISED +'+points);
+ }else toast('HIT! ONE MORE SHOT');
+ updateHUD();
 }
-function shoot(){const rect=renderer.domElement.getBoundingClientRect();fireAt(rect.left+rect.width/2,rect.top+rect.height/2)}
+function shoot(){const r=renderer.domElement.getBoundingClientRect();fireAt(r.left+r.width/2,r.top+r.height/2)}
 function resetGame(){
- enemies.forEach(e=>enemyRoot.remove(e));enemies=[];shots.forEach(s=>shotRoot.remove(s));shots=[];
- score=0;infection=0;level=1;freeze=1;gameOver=false;lastSpawn=performance.now();spawnInterval=2100;updateHUD();levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';msg.textContent='';if(placed)spawnWave();toast('IMMUNE SYSTEM RESET');
+ enemies.forEach(e=>enemyRoot.remove(e));enemies=[];score=0;infection=0;level=1;freeze=1;gameOver=false;
+ spawnInterval=2600;lastSpawn=performance.now();updateHUD();levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';
+ msg.textContent='MICROBES INCOMING — TAP TO DESTROY!';spawnWave();toast('IMMUNE SYSTEM RESET');
 }
 async function startAR(){
- if(!navigator.xr){statusEl.textContent='WebXR is not available in this browser. Open this page in Chrome on an ARCore-supported Android phone.';return}
+ if(!navigator.xr){statusEl.textContent='WebXR is unavailable here. Open the HTTPS game link in Chrome on an ARCore-supported Android phone.';return}
  try{
-  const supported=await navigator.xr.isSessionSupported('immersive-ar');
-  if(!supported){statusEl.textContent='This device/browser does not report immersive AR support. Try Chrome on an ARCore-supported Android device.';return}
+  if(!await navigator.xr.isSessionSupported('immersive-ar')){
+   statusEl.textContent='This browser/device does not support immersive AR. Try Chrome on an ARCore-supported Android phone.';return;
+  }
   makeRenderer();
-  const init={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:document.body}};
-  session=await navigator.xr.requestSession('immersive-ar',init);
+  session=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['local-floor','dom-overlay'],domOverlay:{root:document.body}});
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(session);
-  refSpace=await session.requestReferenceSpace('local');
-  viewerSpace=await session.requestReferenceSpace('viewer');
-  hitSource=await session.requestHitTestSource({space:viewerSpace});
   overlay.style.display='none';
-  msg.textContent='MOVE YOUR PHONE SLOWLY TO SCAN A FLOOR OR TABLE';
-  levelEl.textContent='SCANNING FOR SURFACE';
+  msg.textContent='MICROBES INCOMING — TAP TO DESTROY!';
+  levelEl.textContent='LEVEL 1 // VIRAL SCOUTS';
+  lastSpawn=performance.now();spawnWave();
   session.addEventListener('end',()=>{session=null;overlay.style.display='flex';statusEl.textContent='AR session ended. Tap Enter AR Battle to play again.';});
   renderer.setAnimationLoop(render);
- }catch(e){statusEl.textContent='Could not start AR: '+(e.message||e)+'. Check camera permission and try again.';if(renderer){renderer.dispose();host.innerHTML='';renderer=null}}
+ }catch(e){
+  statusEl.textContent='Could not start AR: '+(e.message||e)+'. Check camera permission and try again.';
+  if(renderer){renderer.dispose();host.innerHTML='';renderer=null}
+ }
 }
-function render(time,frame){
+function render(time){
  if(!renderer)return;
- if(frame&&hitSource&&!placed){
-  const hits=frame.getHitTestResults(hitSource);
-  if(hits.length){const pose=hits[0].getPose(refSpace);reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);reticle.matrix.decompose(reticle.position,reticle.quaternion,reticle.scale)}
-  else reticle.visible=false;
- }
- const dt=Math.min(clock.getDelta(),.05);
- if(placed&&!gameOver){
-  if(time>frozenUntil){
-   enemies.forEach(e=>{
-    e.userData.phase+=dt*2.2;
-    e.position.y=e.userData.baseY+Math.sin(e.userData.phase)*.025;
-    e.rotation.y+=dt*(.7+e.userData.type*.2);e.rotation.x+=dt*.35;
-    const toward=new THREE.Vector3().sub(e.position).normalize();e.position.addScaledVector(toward,dt*(.012+level*.003));
-   });
-   if(time-lastSpawn>spawnInterval){spawnWave();infection+=3+level*.5;updateHUD()}
-  }else{enemies.forEach(e=>e.rotation.y+=dt*.3)}
-  if(enemies.length===0&&time-lastSpawn>900){level++;spawnInterval=Math.max(850,2100-level*160);levelEl.textContent='LEVEL '+level+' // '+(level<3?'BACTERIAL SWARM':level<5?'MUTANT STRAIN':'SUPERPATHOGEN');toast('WAVE CLEARED — LEVEL '+level);spawnWave()}
+ const dt=Math.min(renderer.getFrame?0.016:0.016,.05);
+ if(!gameOver&&performance.now()>frozenUntil){
+  enemies.forEach(e=>{
+   e.userData.phase+=dt*2;
+   e.position.x=e.userData.baseX+Math.sin(e.userData.phase)*.10;
+   e.position.y=e.userData.baseY+Math.cos(e.userData.phase*1.3)*.07;
+   e.position.z+=dt*(.035+level*.006);
+   e.rotation.x+=dt*.7;e.rotation.y+=dt;
+  });
+  if(time-lastSpawn>spawnInterval){
+   infection+=4+level*.7;updateHUD();spawnWave();
+  }
+  if(enemies.length===0&&time-lastSpawn>700){
+   level++;spawnInterval=Math.max(950,2600-level*180);
+   levelEl.textContent='LEVEL '+level+' // '+(level<3?'BACTERIAL SWARM':level<5?'MUTANT STRAIN':'SUPERPATHOGEN');
+   toast('WAVE CLEARED — LEVEL '+level);spawnWave();
+  }
   if(infection>=100){gameOver=true;msg.innerHTML='<b>INFECTION OVERRUN</b><br>Tap RESET to try again.';toast('THE IMMUNE SYSTEM HAS FALLEN')}
- }
+ }else if(!gameOver){enemies.forEach(e=>e.rotation.y+=dt*.25)}
+ // Keep microbes in front of the player, replacing enemies that drift too close.
+ enemies.slice().forEach(e=>{if(e.position.z>1.0){enemyRoot.remove(e);enemies=enemies.filter(x=>x!==e);infection+=5;updateHUD()}});
  renderer.render(scene,camera);
 }
 document.getElementById('start').addEventListener('click',startAR);
 document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
-renderer; // keeps module initialization explicit
 document.getElementById('power').addEventListener('click',()=>{
- if(!placed||freeze<=0||gameOver)return;
- freeze--;frozenUntil=performance.now()+4500;updateHUD();toast('FREEZE BLAST — 4.5 SECONDS');
+ if(freeze<=0||gameOver)return;freeze--;frozenUntil=performance.now()+4500;updateHUD();toast('FREEZE BLAST — 4.5 SECONDS');
 });
 document.getElementById('restart').addEventListener('click',resetGame);
-host.addEventListener('pointerdown',e=>{
- if(!placed||e.target.closest('button'))return;
- fireAt(e.clientX,e.clientY);
-});
-window.addEventListener('resize',()=>{if(renderer){renderer.setSize(innerWidth,innerHeight)}});
+host.addEventListener('pointerdown',e=>{if(!e.target.closest('button'))fireAt(e.clientX,e.clientY)});
+window.addEventListener('resize',()=>{if(renderer){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}});
 </script>
 </body>
 </html>
